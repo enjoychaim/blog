@@ -100,7 +100,9 @@ function validateCollections(value: unknown, path: string): Collection[] {
 
 function personal(content: string, path: string, categories: Set<string>): Pick<Project, 'category' | 'tags' | 'status' | 'summary' | 'reason' | 'scenario' | 'notesHtml' | 'notesText'> {
   let parsed: matter.GrayMatterFile<string>;
-  try { parsed = matter(content); } catch (error) { throw new Error(`${path}: front matter: ${error instanceof Error ? error.message : 'invalid YAML'}`); }
+  try {
+    parsed = matter(content, { engines: { javascript: () => { throw new Error('JavaScript front matter is not supported'); } } });
+  } catch (error) { throw new Error(`${path}: front matter: ${error instanceof Error ? error.message : 'invalid YAML'}`); }
   const data = parsed.data;
   for (const key of Object.keys(data)) if (!['category', 'tags', 'status', 'summary', 'reason', 'scenario'].includes(key)) fail(path, key, 'unknown field');
   const optional = (key: string): string => {

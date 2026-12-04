@@ -52,6 +52,11 @@ describe('collection content', () => {
     await writeFile(join(root, 'content/collections.json'), JSON.stringify([{ id: 'a', name: 'A', color: '#abcdef' }, { id: 'a', name: 'B', color: '#abcdef' }]));
     await expect(buildCollection(root)).rejects.toThrow(/collections\.json.*duplicate id/);
   });
+  it.each(['---js', '---javascript', '---JavaScript', '\uFEFF---js'])('rejects executable front matter without evaluating %s', async opening => {
+    const root = await setup();
+    await note(root, '1', `${opening}\n(() => { throw new Error('executable front matter ran'); })()\n---\n# Note`);
+    await expect(buildCollection(root)).rejects.toThrow(/1\.md: front matter: JavaScript front matter is not supported/);
+  });
   it('renders safe markdown without executable HTML, attributes or links', async () => {
     const root = await setup();
     await note(root, '1', '# Safe\n\n<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n\n[bad](javascript:alert(1)) [good](https://example.org)\n\n- list\n\n> quote\n\n```js\nconst x = 1\n```');
