@@ -1,0 +1,61 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef } from 'vue';
+import data from 'virtual:collection';
+import type { Project } from './lib/model';
+import { collectionStats, useBrowse } from './lib/browse';
+import CollectionNav from './components/CollectionNav.vue';
+import CollectionToolbar from './components/CollectionToolbar.vue';
+import ProjectCard from './components/ProjectCard.vue';
+import ProjectDetail from './components/ProjectDetail.vue';
+import ShelfIcon from './components/ShelfIcon.vue';
+
+const { state, matches, pageItems, pageCount, hasFilters, reset, goToPage } = useBrowse(data.projects);
+const stats = collectionStats(data.projects);
+const tags = [...new Set(data.projects.flatMap(project => project.tags))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+const languages = [...new Set(data.projects.map(project => project.language || '未标注'))].sort((a, b) => a.localeCompare(b, 'en'));
+const sourceUrl = `https://github.com/${data.account}?tab=stars`;
+const syncTime = data.lastSuccessfulSyncAt ? new Date(data.lastSuccessfulSyncAt).toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }) : '尚未同步';
+const collectionTitle = computed(() => state.category === 'unfiled' ? '未整理' : data.collections.find(category => category.id === state.category)?.name || '全部收藏');
+const selected = shallowRef<Project | null>(null);
+let detailTrigger: HTMLElement | null = null;
+function openDetail(project: Project, trigger: HTMLElement) {
+  detailTrigger = trigger;
+  selected.value = project;
+}
+function restoreFocus() { detailTrigger?.focus({ preventScroll: true }); }
+async function changePage(page: number) {
+  goToPage(page);
+  await nextTick();
+  document.querySelector('#results-heading')?.scrollIntoView({ block: 'start' });
+}
+function focusSearch(event: KeyboardEvent) {
+  const target = event.target;
+  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.isComposing || selected.value) return;
+  if (target instanceof Element && target.closest('input, textarea, select, [role="combobox"], [contenteditable]:not([contenteditable="false"])')) return;
+  event.preventDefault();
+  document.querySelector<HTMLInputElement>('#collection-search')?.focus();
+}
+onMounted(() => document.addEventListener('keydown', focusSearch));
+onBeforeUnmount(() => document.removeEventListener('keydown', focusSearch));
+</script>
+
+<template>
+  <VApp>
+    <a class="skip-link" href="#main">跳到收藏内容</a>
+    <CollectionNav :collections="data.collections" :active="state.category" :account="data.account" :total="stats.total" :unfiled="stats.unfiled" :counts="stats.categories" @select="state.category = $event" />
+    <div class="workspace">
+      <header class="topbar"><div class="breadcrumb"><span>我的空间</span><span aria-hidden="true">/</span><span>开源收藏</span></div><a class="external" :href="sourceUrl" target="_blank" rel="noopener noreferrer">GitHub Stars <ShelfIcon name="arrow" /></a></header>
+      <main id="main" class="main" tabindex="-1">
+        <div class="intro"><div><div class="eyebrow mono">COLLECT THOUGHTFULLY. BUILD SOMETHING.</div><h1>收藏，是为了下一次用上。</h1><p>把值得留下的开源项目，整理成自己的工具箱。</p></div><div class="date-note mono">CHAIM'S OPEN-SOURCE SHELF<br>少一点遗忘，多一点发现。</div></div>
+        <section class="collection-note" aria-label="收藏概览"><div class="note-copy"><div class="note-title"><ShelfIcon name="leaf" />从一颗 Star，到一个好用的工具。</div><p>记下它能做什么，也留住当初收藏的理由。</p></div><div class="stats"><div class="stat"><strong>{{ stats.total.toLocaleString('en-US') }}</strong><span>收录项目</span></div><div class="stat"><strong>{{ stats.filed }}</strong><span>已整理</span></div><div class="stat"><strong>{{ stats.using }}</strong><span>正在使用</span></div></div></section>
+        <CollectionToolbar :state="state" :tags="tags" :languages="languages" :has-filters="hasFilters" @change="Object.assign(state, $event)" @reset="reset" />
+        <div id="results-heading" class="results-heading"><h2>{{ collectionTitle }} <span id="result-count" role="status" aria-live="polite" aria-atomic="true">{{ matches.length }} 个项目</span></h2><label class="sort">排序<select id="sort" v-model="state.sort" aria-label="排序方式"><option value="default">默认顺序</option><option value="stars">Star 数量</option><option value="name">项目名称</option></select></label></div>
+        <div v-if="pageItems.length" id="projects" class="project-grid" :class="{ list: state.view === 'list' }"><ProjectCard v-for="project in pageItems" :key="project.id" :project="project" @open="openDetail" @tag="state.tag = $event" /></div>
+        <section v-else class="empty" id="empty"><ShelfIcon name="search" /><h3>{{ data.projects.length ? '暂时没有找到这颗星' : '你的收藏架，等待第一颗星。' }}</h3><p>{{ data.projects.length ? '试试更短的关键词，或减少一个筛选条件。' : '当前没有可浏览的收藏。维护者可在 GitHub Actions 中运行「同步 Stars」，发布后即可查看。' }}</p><VBtn v-if="data.projects.length" id="empty-reset" color="primary" variant="flat" @click="reset">查看全部收藏</VBtn><a v-else class="external" :href="sourceUrl" target="_blank" rel="noopener noreferrer">查看 GitHub Stars <ShelfIcon name="arrow" /></a></section>
+        <nav v-if="pageCount > 1" class="pagination" aria-label="收藏结果分页"><VPagination :model-value="state.page" :length="pageCount" :total-visible="5" density="comfortable" active-color="primary" aria-label="收藏页码" @update:model-value="changePage" /><p>第 {{ state.page }} / {{ pageCount }} 页 · 每页最多 24 个项目</p></nav>
+        <footer class="footer"><span>最近成功同步：<time :datetime="data.lastSuccessfulSyncAt || undefined">{{ syncTime }}</time></span><a :href="sourceUrl" target="_blank" rel="noopener noreferrer">来源：{{ data.account }} 的 Stars <ShelfIcon name="arrow" /></a></footer>
+      </main>
+    </div>
+    <ProjectDetail :project="selected" :collections="data.collections" @close="selected = null" @closed="restoreFocus" />
+  </VApp>
+</template>

@@ -1,0 +1,60 @@
+name: Sync GitHub Stars
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * *'
+
+permissions: {}
+
+jobs:
+  sync:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    concurrency:
+      group: stars-sync
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Sync public Stars
+        run: npm run sync:stars
+        env:
+          GH_TOKEN: ${{ secrets.STARS_TOKEN || github.token }}
+      - name: Commit and push snapshot
+        id: commit
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git add -- data/github-stars.json
+          if git diff --cached --quiet -- data/github-stars.json; then
+            echo 'Snapshot unchanged; nothing to publish.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update GitHub Stars snapshot' -- data/github-stars.json
+          git push origin "HEAD:refs/heads/${DEFAULT_BRANCH}"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: sync
+    if: needs.sync.outputs.sha != ''
+    uses: ./.github/workflows/publish.yml
+    with:
+      sha: ${{ needs.sync.outputs.sha }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

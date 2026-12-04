@@ -1,0 +1,73 @@
+name: Publish Pages
+
+on:
+  workflow_call:
+    inputs:
+      sha:
+        description: Exact default-branch commit to validate and publish
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check:content
+      - run: npm run typecheck
+      - run: npm run test -- tests/content.test.ts tests/sync.test.ts tests/browse.test.ts
+      - uses: actions/configure-pages@v5
+        id: pages
+      - run: npm run build
+        env:
+          VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check default branch head
+        id: head
+        uses: actions/github-script@v7
+        env:
+          CANDIDATE_SHA: ${{ inputs.sha }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const { data: repository } = await github.rest.repos.get({ owner, repo });
+            const { data: branch } = await github.rest.repos.getBranch({
+              owner, repo, branch: repository.default_branch,
+            });
+            const current = branch.commit.sha === process.env.CANDIDATE_SHA;
+            core.setOutput('current', String(current));
+            if (!current) core.notice('Skipping deployment: candidate is no longer the default branch head.');
+      - name: Deploy to GitHub Pages
+        if: steps.head.outputs.current == 'true'
+        id: deployment
+        uses: actions/deploy-pages@v4

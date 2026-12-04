@@ -1,0 +1,6 @@
+[
+  { "id": "dev-tools", "name": "开发工具", "color": "#9aaf8c" },
+  { "id": "productivity", "name": "效率工具", "color": "#c0ad83" },
+  { "id": "design", "name": "设计体验", "color": "#b2a0bd" },
+  { "id": "learning", "name": "阅读学习", "color": "#8faab6" }
+]
