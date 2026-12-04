@@ -1,6 +1,10 @@
 [
+  { "id": "ai-tools", "name": "AI 与智能体", "color": "#8b9ec2" },
   { "id": "dev-tools", "name": "开发工具", "color": "#9aaf8c" },
   { "id": "productivity", "name": "效率工具", "color": "#c0ad83" },
   { "id": "design", "name": "设计体验", "color": "#b2a0bd" },
-  { "id": "learning", "name": "阅读学习", "color": "#8faab6" }
+  { "id": "learning", "name": "阅读学习", "color": "#8faab6" },
+  { "id": "infra", "name": "部署与运维", "color": "#91aaa1" },
+  { "id": "data-tools", "name": "数据与存储", "color": "#b5a078" },
+  { "id": "security", "name": "安全与隐私", "color": "#b48f92" }
 ]

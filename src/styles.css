@@ -20,11 +20,12 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .skip-link { position: fixed; left: 16px; top: -80px; z-index: 3000; background: white; padding: 12px; border-radius: 8px; }
 .skip-link:focus { top: 12px; }
 .sidebar { position: fixed; inset: 0 auto 0 0; width: 232px; background: #eef1f5; border-right: 1px solid var(--line); padding: 34px 20px; display: flex; flex-direction: column; z-index: 2; overflow-y: auto; }
-.brand { display: flex; align-items: center; gap: 12px; margin: 0 12px 38px; }
+.brand { display: flex; align-items: center; gap: 12px; margin: 0 8px 38px; }
 .brand-mark { width: 36px; height: 36px; flex-shrink: 0; display: grid; place-items: center; background: var(--accent); color: white; border-radius: 11px; }
 .brand-mark .v-icon { width: 24px; height: 24px; }
-.brand-title { font-size: 23px; letter-spacing: 3px; font-weight: 650; line-height: 1.3; }
-.brand-subtitle { display: block; font-size: 9px; letter-spacing: 2px; color: var(--muted); margin-top: 3px; }
+.brand-copy { display: grid; gap: 5px; min-width: 0; }
+.brand-title { display: block; font-size: 24px; letter-spacing: .08em; font-weight: 650; line-height: 1.15; }
+.brand-subtitle { display: block; font-size: 9px; font-weight: 500; letter-spacing: .1em; line-height: 1.4; color: var(--muted); white-space: nowrap; }
 .nav-caption { font-size: 10px; letter-spacing: 1.5px; color: var(--muted); margin: 24px 14px 10px; }
 .nav-button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 11px 13px; border-radius: 9px; text-align: left; color: var(--muted); margin-bottom: 4px; }
 .nav-button > span:nth-child(2) { flex: 1; }
@@ -75,11 +76,13 @@ h1 { font-size: 31px; font-weight: 620; letter-spacing: -.8px; margin: 0 0 9px; 
 .view-switch { display: flex; border: 1px solid var(--line); background: white; border-radius: 10px; padding: 5px; gap: 3px; }
 .view-switch .v-btn { width: 35px; height: 35px; min-width: 0; border-radius: 6px; color: var(--muted); }
 .view-switch .v-btn[aria-pressed=true] { background: var(--tint); color: var(--accent); }
-.filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.filters select, .sort select { appearance: auto; cursor: pointer; }
-.filters select { max-width: 180px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--muted); padding: 7px 9px 7px 11px; font-size: 11px; }
-.reset { font-size: 11px; color: var(--accent); padding: 6px 7px; text-decoration: underline; text-underline-offset: 3px; }
-.filter-tip { font-size: 10px; color: var(--muted); margin-left: auto; }
+.filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; min-width: 0; }
+.filters .filter-control { flex: 0 1 190px; min-width: 0; max-width: 100%; }
+.filters .v-field { font-size: 12px; }
+.filters .v-field__input, .filters .v-select__selection, .filters .v-autocomplete__selection { min-width: 0; }
+.filters .v-select__selection-text, .filters .v-autocomplete__selection-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sort select { appearance: auto; cursor: pointer; }
+.reset { min-height: 40px; font-size: 12px; color: var(--accent); padding: 6px 7px; text-decoration: underline; text-underline-offset: 3px; }
 .results-heading { display: flex; align-items: center; justify-content: space-between; margin: 29px 0 15px; scroll-margin-top: 20px; gap: 12px; }
 .results-heading h2 { font-size: 13px; font-weight: 600; margin: 0; display: flex; gap: 9px; align-items: center; }
 .results-heading h2 span { font-size: 10px; font-weight: 400; background: #e9edf3; color: var(--muted); padding: 1px 7px; border-radius: 5px; white-space: nowrap; }
@@ -187,8 +190,7 @@ button.tag:hover { background: var(--tint); }
 @media (max-width: 760px) {
   .sidebar { position: static; width: auto; padding: 20px 20px 10px; border-right: 0; border-bottom: 1px solid var(--line); display: block; overflow: visible; }
   .brand { margin: 0 0 20px; }
-  .brand-title { font-size: 21px; }
-  .brand-subtitle { font-size: 8px; }
+  .brand-title { font-size: 22px; }
   .sidebar-bottom, .nav-caption { display: none; }
   .nav-group { display: flex; overflow: auto; gap: 6px; scrollbar-width: thin; padding-bottom: 4px; }
   .nav-button { width: auto; flex-shrink: 0; font-size: 11px; padding: 8px 11px; }
@@ -216,9 +218,8 @@ button.tag:hover { background: var(--tint); }
   .search input { font-size: 11px; padding-right: 15px; }
   .search kbd { display: none; }
   .view-switch .v-btn { width: 27px; }
-  .filters { gap: 7px; }
-  .filters select { font-size: 11px; max-width: calc(50% - 7px); padding: 7px; }
-  .filter-tip { display: none; }
+  .filters { gap: 8px; }
+  .filters .filter-control { flex: 1 1 calc(50% - 8px); }
   .project-grid { grid-template-columns: 1fr; gap: 13px; }
   .project-card { padding: 18px 18px 0; }
   .description { min-height: 0; font-size: 12px; }

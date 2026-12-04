@@ -3,6 +3,11 @@ import type { BrowseState } from '../lib/browse';
 import ShelfIcon from './ShelfIcon.vue';
 defineProps<{ state: BrowseState; tags: string[]; languages: string[]; hasFilters: boolean }>();
 const emit = defineEmits<{ change: [patch: Partial<BrowseState>]; reset: [] }>();
+const statusItems = [
+  { title: '待试用', value: 'to-try' },
+  { title: '在用', value: 'using' },
+  { title: '不再使用', value: 'retired' },
+];
 const valueOf = (event: Event) => (event.target as HTMLInputElement | HTMLSelectElement).value;
 </script>
 <template>
@@ -11,9 +16,9 @@ const valueOf = (event: Event) => (event.target as HTMLInputElement | HTMLSelect
     <div class="view-switch" aria-label="显示方式"><VBtn id="grid-view" icon size="small" aria-label="卡片视图" :aria-pressed="state.view === 'grid'" @click="emit('change', { view: 'grid' })"><ShelfIcon name="grid" /></VBtn><VBtn id="list-view" icon size="small" aria-label="列表视图" :aria-pressed="state.view === 'list'" @click="emit('change', { view: 'list' })"><ShelfIcon name="list" /></VBtn></div>
   </div>
   <div class="filters">
-    <select id="status-filter" aria-label="按使用状态筛选" :value="state.status" @change="emit('change', { status: valueOf($event) as BrowseState['status'] })"><option value="">所有使用状态</option><option value="to-try">待试用</option><option value="using">在用</option><option value="retired">不再使用</option></select>
-    <select id="tag-filter" aria-label="按标签筛选" :value="state.tag" @change="emit('change', { tag: valueOf($event) })"><option value="">所有标签</option><option v-for="tag in tags" :key="tag" :value="tag">{{ tag }}</option></select>
-    <select id="language-filter" aria-label="按语言筛选" :value="state.language" @change="emit('change', { language: valueOf($event) })"><option value="">所有语言</option><option v-for="language in languages" :key="language" :value="language">{{ language }}</option></select>
-    <button v-if="hasFilters" id="reset" class="reset" @click="emit('reset')">清除筛选</button><span class="filter-tip">分类、状态与标签可以组合筛选</span>
+    <VSelect id="status-filter" class="filter-control" aria-label="按使用状态筛选" label="使用状态" placeholder="所有使用状态" persistent-placeholder :items="statusItems" :model-value="state.status || null" variant="outlined" density="compact" bg-color="white" rounded="lg" hide-details clearable @update:model-value="emit('change', { status: ($event ?? '') as BrowseState['status'] })" />
+    <VAutocomplete id="tag-filter" class="filter-control" aria-label="按标签筛选" label="标签" placeholder="所有标签" persistent-placeholder :items="tags" :model-value="state.tag || null" variant="outlined" density="compact" bg-color="white" rounded="lg" hide-details clearable no-data-text="没有匹配的标签" @update:model-value="emit('change', { tag: $event ?? '' })" />
+    <VAutocomplete id="language-filter" class="filter-control" aria-label="按语言筛选" label="语言" placeholder="所有语言" persistent-placeholder :items="languages" :model-value="state.language || null" variant="outlined" density="compact" bg-color="white" rounded="lg" hide-details clearable no-data-text="没有匹配的语言" @update:model-value="emit('change', { language: $event ?? '' })" />
+    <button v-if="hasFilters" id="reset" class="reset" @click="emit('reset')">清除全部筛选</button>
   </div>
 </template>

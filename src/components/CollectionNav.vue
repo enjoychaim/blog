@@ -8,7 +8,7 @@ defineEmits<{ select: [category: string] }>();
   <aside class="sidebar" aria-label="收藏导航">
     <a class="brand" href="#" aria-label="拾星首页" @click.prevent="$emit('select', '')">
       <span class="brand-mark"><ShelfIcon name="spark" /></span>
-      <span><span class="brand-title">拾星</span><span class="brand-subtitle">A PERSONAL COLLECTION</span></span>
+      <span class="brand-copy"><span class="brand-title">拾星</span><span class="brand-subtitle" lang="en">PERSONAL COLLECTION</span></span>
     </a>
     <nav class="nav-group" aria-label="收藏范围">
       <button class="nav-button" data-category="" :aria-pressed="active === ''" @click="$emit('select', '')"><ShelfIcon name="grid" /><span>全部收藏</span><span class="nav-count">{{ total }}</span></button>

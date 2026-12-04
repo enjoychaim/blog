@@ -1,0 +1,68 @@
+# 拾星
+
+一个用于整理和查阅 GitHub Stars 的个人收藏站。网站基于 Vue 3、Vite 和 Vuetify，使用同步的真实仓库数据与人工维护的分类、标签和笔记，支持搜索、筛选和查看详情。页面是只读静态站点，不需要登录、数据库或后端；不会导入原型中的演示分类、状态和笔记。
+
+## 本地运行
+
+使用 `.nvmrc` 指定的 Node.js 26.2.0 和 npm，首次安装后启动开发服务器：
+
+```sh
+nvm use
+npm ci
+npm run dev
+```
+
+常用命令：
+
+```sh
+npm run sync:stars     # 同步公开 Stars，默认账户 enjoychaim
+npm run check:content  # 校验快照、分类与个人内容
+npm run typecheck      # TypeScript 类型检查
+npm run test -- tests/content.test.ts tests/sync.test.ts tests/browse.test.ts
+npm run build          # 构建到 dist/
+npm run preview        # 本地预览构建结果
+```
+
+可用 `STARS_ACCOUNT` 环境变量指定其他 GitHub 账户；本地同步可通过 `GH_TOKEN` 或 `GITHUB_TOKEN` 提供令牌，公开 API 也可在未设置令牌时使用。完整分页成功并校验后才替换快照；请求、限流或校验失败时保留旧快照和个人内容。构建产物无需提交。
+
+## 维护数据与笔记
+
+- `data/github-stars.json` 是同步生成的公开仓库快照。顶层包含 `schemaVersion`（当前为 `1`）、`account`、`lastSuccessfulSyncAt` 和 `repositories`。每个仓库包含稳定数字 `id`、`owner`、`name`、`fullName`、`htmlUrl`、`description`、`language`、`stargazersCount`、`updatedAt`、`starredAt` 和 `starred`；描述、语言和收藏时间可以为空。请通过同步更新此文件。
+- `content/collections.json` 是主分类数组，每项包含稳定的 `id`、显示名称 `name` 和颜色 `color`。当前分类键为 `ai-tools`（AI 与智能体）、`dev-tools`（开发工具）、`productivity`（效率工具）、`design`（设计体验）、`learning`（阅读学习）、`infra`（部署与运维）、`data-tools`（数据与存储）、`security`（安全与隐私）；添加或修改分类时保持 ID 稳定。
+- `content/repositories/<仓库 ID>.md` 保存个人内容，文件名使用快照中的数字 ID，不使用仓库名称。可在本地或 GitHub 文件界面编辑。仓库改名或转移后，笔记仍通过 ID 关联。
+
+例如，将下面的文件保存为 `content/repositories/123456.md`，其中 ID 必须存在于快照中，字段值应填写自己的真实记录：
+
+```markdown
+---
+category: dev-tools
+tags:
+  - 命令行
+  - 效率
+status: to-try
+summary: 中文介绍
+reason: 收藏理由
+scenario: 适用场景
+---
+
+## 使用心得
+
+在这里记录使用经验，支持段落、列表、引用、代码块和安全链接。
+```
+
+`category` 是一个已定义的分类键，也可以留空；`tags` 是非空字符串数组，可留空，重复标签会去重。`status` 可填写 `to-try`（待试用）、`using`（在用）、`retired`（不再使用）或留空（尚未设置）。`summary`、`reason`、`scenario` 和 Markdown 正文均可省略。没有个人文件或没有分类的项目属于“未整理”，不会自动补充演示内容。未知分类、非法状态、重复仓库 ID 或无法关联的个人文件会使内容校验失败。Markdown 在构建时清理，原始 HTML 和危险链接不能作为可执行内容发布。
+
+项目可以依据公开 README 和仓库文件整理分类、标签、中文介绍与适用场景，并在正文保留资料链接及查阅日期。资料整理不代表个人试用：收藏理由与使用状态仍需按真实情况填写；访问受限或资料不足的项目应明确注明核验范围。卡片优先显示收藏理由，没有理由时显示已填写的适用场景；两者均为空时才显示待补充提示。
+
+同步只更新快照，不修改分类或个人文件。某仓库不再出现在完整公开 Stars 结果中时，保留其最后一次元数据和笔记并标记为已取消收藏；仓库转为不可见也可能产生此标记。个人使用状态与收藏状态互不影响。
+
+**GitHub Pages 上的笔记是公开内容。** 请勿在仓库或笔记中保存敏感信息、私有资料或令牌；同步凭据只放在本地环境或 GitHub Actions Secrets 中。
+
+## 同步与发布
+
+1. 在仓库 Settings → Pages 中将 Build and deployment 的 Source 设为 **GitHub Actions**，并确保仓库允许 Actions 执行，以及工作流可获得所声明的 `contents`、`pages` 和 `id-token` 权限。若默认分支受保护，需允许同步工作流正常推送，或改用符合仓库规则的提交流程。
+2. 同步默认使用内置工作流令牌访问公开 Stars；需要其他只读令牌时，在 Settings → Secrets and variables → Actions 中添加可选的 `STARS_TOKEN`。不要把令牌放进源码、数据、笔记或前端变量。
+3. 在 Actions → **Sync GitHub Stars** 选择默认分支并运行，可手动同步。默认每天 UTC 02:17 自动运行；修改或移除 `.github/workflows/sync.yml` 中的 cron 可调整或关闭定时同步，手动入口仍保留。同步仅提交 `data/github-stars.json`，推送发生冲突时失败，不强制覆盖。
+4. 默认分支提交会依次校验内容、检查类型、运行定向测试并构建，成功后发布 Pages；PR 只检查和构建。同步提交使用工作流令牌推送后，会显式对该提交执行同样的发布流程。部署会检查该提交是否仍是默认分支最新版本，过期构建会跳过。Pages 配置决定根路径或仓库子路径，构建自动使用对应基础路径。
+
+检查或构建失败不会替换已发布站点。需要回滚时，在默认分支还原有问题的源码、内容或数据提交，再让工作流检查并发布新的还原提交；无需强制改写历史或删除个人笔记。首次配置后，可在 Actions 查看同步和发布日志，并从 Pages 地址确认站点更新。
